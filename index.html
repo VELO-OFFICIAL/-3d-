@@ -5,215 +5,223 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>อาณาจักรโยนกเชียงแสน · งานนำเสนอ 3D</title>
 
-<!-- ===== ฟอนต์ : Chonburi(หัวข้อ) · Trirong(เนื้อหาเซริฟไทย) · Cinzel(เลขโรมัน/ลาติน) ===== -->
+<!-- ===== ฟอนต์ : Trirong(หัวข้อ เซริฟหรู) · Sarabun(เนื้อหา ทางการ) · Cormorant(เลข/ลาติน) ===== -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Trirong:wght@300;400;500;600&family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Sarabun:wght@200;300;400;500;600&family=Trirong:wght@300;400;500;600&display=swap" rel="stylesheet">
 
 <!-- ===== Three.js (ฉาก 3D จริง) — โหลดจาก CDN, มี fallback ถ้าออฟไลน์ ===== -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
 <style>
+/* =====================================================================
+   ธีม "หรู · เป็นทางการ · ร่วมสมัย"
+   พื้นชาร์โคลเข้มเย็น · การ์ดกระจกฝ้า · ทองแชมเปญเส้นบาง · เล่นสีรายบทแบบอัญมณี
+   ===================================================================== */
 :root{
-  --bg-0:#120c06;        /* น้ำตาลเข้มเกือบดำ */
-  --bg-1:#241708;        /* น้ำตาลไม้สัก */
-  --gold:#e3b85a;        /* ทองคำ */
-  --gold-2:#f4d98b;      /* ทองสว่าง */
-  --cream:#efe2c4;       /* กระดาษเก่า */
-  --ink:#f2e8d2;         /* ตัวหนังสือหลัก (อ่อนบนพื้นเข้ม) */
-  --ink-soft:#c4b48d;    /* ตัวหนังสือรอง */
-  --red:#c0392b;         /* แดงชาด (ล้านนา) */
-  --jade:#7fae9a;        /* เขียวหยกจางๆ */
-  --line:rgba(227,184,90,.35);
-  --font-head:'Chonburi',serif;
-  --font-body:'Trirong',serif;
-  --font-rom:'Cinzel',serif;
+  --bg-0:#0b0d12;        /* ชาร์โคลเข้มสุด */
+  --bg-1:#161a22;        /* ชาร์โคลอ่อน (ไล่เฉด) */
+  --ink:#f3efe6;         /* งาช้าง (ตัวหนังสือหลัก) */
+  --ink-soft:#a7a194;    /* เทาอุ่น (ตัวรอง) */
+  --gold:#d8c08a;        /* ทองแชมเปญ (เส้น accent หลัก) */
+  --gold-2:#efdcb0;      /* ทองสว่าง */
+  --line:rgba(216,192,138,.22);
+  --panel:rgba(255,255,255,.045);
+
+  --accent:#d8c08a;      /* สีประจำบท (override รายสไลด์) */
+
+  --font-head:'Trirong',serif;
+  --font-body:'Sarabun',sans-serif;
+  --font-lux:'Cormorant Garamond',serif;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;overflow:hidden}
 body{
   font-family:var(--font-body);
   color:var(--ink);
-  background:radial-gradient(circle at 50% 35%, #2a1c0c 0%, var(--bg-1) 38%, var(--bg-0) 100%);
+  background:radial-gradient(circle at 50% 26%, #1b2029 0%, #11141b 52%, var(--bg-0) 100%);
   cursor:default;
 }
 
-/* ===== ชั้นพื้นหลัง: ถ่านไฟ/แสงลอย (CSS — ทำงานได้แม้ Three.js โหลดไม่ขึ้น) ===== */
+/* ===== ฝุ่นทองลอย (CSS — fallback กรณี 3D โหลดไม่ขึ้น) ===== */
 .scene-bg{position:fixed;inset:0;z-index:0;overflow:hidden}
-.ember{position:absolute;border-radius:50%;background:var(--gold);filter:blur(1px);opacity:0;
-  box-shadow:0 0 10px var(--gold);animation:rise linear infinite}
+.ember{position:absolute;border-radius:50%;background:var(--gold);opacity:0;
+  box-shadow:0 0 8px rgba(216,192,138,.6);animation:rise linear infinite}
 @keyframes rise{
   0%{transform:translateY(0) scale(.5);opacity:0}
-  12%{opacity:.85}
-  88%{opacity:.6}
-  100%{transform:translateY(-110vh) scale(1.1);opacity:0}
+  15%{opacity:.5}
+  85%{opacity:.35}
+  100%{transform:translateY(-110vh) scale(1);opacity:0}
 }
 
-/* ===== Canvas ฉาก 3D (Three.js) วางทับพื้นหลัง โปร่งใส ===== */
+/* ===== Canvas ฉาก 3D ===== */
 #scene3d{position:fixed;inset:0;z-index:1;pointer-events:none}
 
-/* ===== Vignette + grain ให้ดูเป็นภาพเก่า ===== */
+/* ===== Vignette ให้มีมิติลึก (สุภาพ) ===== */
 .vignette{position:fixed;inset:0;z-index:2;pointer-events:none;
-  background:radial-gradient(circle at 50% 45%, transparent 40%, rgba(10,6,2,.65) 100%)}
-.grain{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.06;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  background:radial-gradient(circle at 50% 42%, transparent 48%, rgba(0,0,0,.55) 100%)}
 
 /* =====================================================================
-   DECK — เวที 3D ของสไลด์
+   DECK
    ===================================================================== */
-.deck{position:fixed;inset:0;z-index:3;perspective:1700px}
+.deck{position:fixed;inset:0;z-index:3;perspective:1800px}
 .slide{
   position:absolute;inset:0;
   display:flex;align-items:center;justify-content:center;
-  padding:90px 8vw;
+  padding:100px 8vw;
   transform-style:preserve-3d;
-  transition:transform .95s cubic-bezier(.66,0,.2,1), opacity .8s ease;
+  transition:transform 1s cubic-bezier(.66,0,.2,1), opacity .85s ease;
   opacity:0;pointer-events:none;will-change:transform,opacity;
 }
 .slide.active{opacity:1;pointer-events:auto}
 
-/* การ์ดเนื้อหา (จะ tilt ตามเมาส์ = depth) */
+/* การ์ดกระจกฝ้า + เส้น accent บางบนหัว */
 .card{
   position:relative;
-  width:min(1080px,100%);
-  max-height:82vh;
+  width:min(1040px,100%);
+  max-height:84vh;
   transform-style:preserve-3d;
-  transition:transform .25s ease-out;
+  transition:transform .3s ease-out;
+  background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+  border:1px solid var(--line);
+  border-top:2px solid var(--accent);
+  border-radius:16px;
+  padding:clamp(34px,4.4vw,60px) clamp(28px,4.8vw,64px);
+  box-shadow:0 36px 90px rgba(0,0,0,.55);
+  backdrop-filter:blur(14px);
 }
+/* หน้าปก + ผู้จัดทำ : โปร่ง ดูโล่งหรู */
+.card.hero{background:none;border:none;box-shadow:none;backdrop-filter:none}
 
-/* เลขบทใหญ่จางๆ ด้านหลัง (โรมัน) — ลอยลึกเข้าไป */
+/* เลขบทมุมขวาบน (เซริฟหรู จางๆ) */
 .chapter-ghost{
-  position:absolute;top:50%;left:50%;
-  transform:translate(-50%,-50%) translateZ(-120px);
-  font-family:var(--font-rom);font-weight:700;
-  font-size:clamp(180px,42vw,520px);
-  color:var(--gold);opacity:.06;line-height:1;pointer-events:none;
-  white-space:nowrap;
+  position:absolute;top:-48px;right:6px;
+  transform:translateZ(-30px);
+  font-family:var(--font-lux);font-weight:600;font-style:italic;
+  font-size:clamp(130px,18vw,230px);
+  color:var(--accent);opacity:.12;line-height:1;pointer-events:none;
 }
 
-/* ===== หัวเรื่องของแต่ละสไลด์ ===== */
+/* ===== หัวเรื่อง ===== */
 .kicker{
   display:inline-flex;align-items:center;gap:14px;
-  font-family:var(--font-rom);letter-spacing:.32em;
-  font-size:13px;color:var(--gold);text-transform:uppercase;margin-bottom:18px;
+  font-family:var(--font-body);font-weight:500;letter-spacing:.34em;
+  font-size:12px;color:var(--accent);text-transform:uppercase;margin-bottom:20px;
   transform:translateZ(40px);
 }
-.kicker::before,.kicker::after{content:"";width:32px;height:1px;background:var(--gold);opacity:.6}
+.kicker::before{content:"";width:30px;height:1px;background:var(--accent);opacity:.6}
 .title{
-  font-family:var(--font-head);
-  font-size:clamp(34px,6.4vw,82px);
-  line-height:1.05;color:var(--gold-2);
-  text-shadow:0 2px 30px rgba(227,184,90,.25);
-  transform:translateZ(60px);
+  font-family:var(--font-head);font-weight:600;
+  font-size:clamp(34px,6vw,76px);
+  line-height:1.1;color:var(--ink);letter-spacing:.005em;
+  transform:translateZ(55px);
 }
-.title .rd{color:var(--red);text-shadow:0 0 24px rgba(192,57,43,.5)}
+.title .rd{color:#cf6b62}
 
-/* เส้นคั่นลายไทย (SVG) */
-.divider{margin:22px 0 26px;transform:translateZ(30px)}
-.divider svg{display:block;height:24px;width:240px;max-width:60%}
+/* เส้นคั่นบาง + เพชรกลาง */
+.divider{margin:22px 0 26px;transform:translateZ(28px)}
+.divider svg{display:block;height:18px;width:220px;max-width:58%}
 
 /* ข้อความนำ */
 .lead{
-  max-width:760px;font-size:clamp(15px,1.9vw,20px);
+  max-width:760px;font-size:clamp(15px,1.85vw,20px);
   color:var(--ink);font-weight:300;line-height:1.85;
-  transform:translateZ(25px);
+  transform:translateZ(22px);
 }
 .lead b{color:var(--gold-2);font-weight:500}
 
 /* รายการประเด็น */
-.points{list-style:none;margin-top:24px;max-width:820px;transform:translateZ(20px)}
+.points{list-style:none;margin-top:24px;max-width:840px;transform:translateZ(18px)}
 .points li{
-  position:relative;padding:11px 0 11px 34px;
-  font-size:clamp(14px,1.65vw,18px);color:var(--ink-soft);line-height:1.7;
-  border-bottom:1px solid rgba(227,184,90,.12);
+  position:relative;padding:12px 0 12px 30px;
+  font-size:clamp(14px,1.55vw,17.5px);color:var(--ink-soft);line-height:1.75;font-weight:300;
+  border-bottom:1px solid rgba(216,192,138,.1);
 }
 .points li:last-child{border-bottom:none}
 .points li b{color:var(--ink);font-weight:500}
-/* หัวข้อย่อยรูปเพชร/ดอกจันทองคำ */
 .points li::before{
-  content:"";position:absolute;left:4px;top:19px;
-  width:10px;height:10px;background:var(--gold);
-  transform:rotate(45deg);box-shadow:0 0 10px rgba(227,184,90,.6);
+  content:"";position:absolute;left:2px;top:19px;
+  width:8px;height:8px;background:var(--accent);transform:rotate(45deg);
 }
 
-/* ===== หน้าแรก (Title slide) ===== */
+/* ===== หน้าปก ===== */
 .hero{text-align:center;display:flex;flex-direction:column;align-items:center}
-.hero .seal{margin-bottom:26px;transform:translateZ(70px);
-  animation:floaty 6s ease-in-out infinite}
-.hero .seal svg{width:clamp(90px,16vw,140px);height:auto;
-  filter:drop-shadow(0 0 24px rgba(227,184,90,.45))}
+.hero .seal{margin-bottom:28px;transform:translateZ(60px);animation:floaty 6s ease-in-out infinite}
+.hero .seal svg{width:clamp(84px,14vw,124px);height:auto;
+  filter:drop-shadow(0 0 18px rgba(216,192,138,.35))}
 .hero .big{
-  font-family:var(--font-head);
-  font-size:clamp(44px,9vw,120px);line-height:1;color:var(--gold-2);
-  text-shadow:0 4px 40px rgba(227,184,90,.3);transform:translateZ(80px);
+  font-family:var(--font-head);font-weight:500;
+  font-size:clamp(44px,8.6vw,112px);line-height:1.06;color:var(--ink);
+  letter-spacing:.01em;transform:translateZ(70px);
 }
 .hero .sub{margin-top:26px;font-size:clamp(15px,2vw,21px);color:var(--ink-soft);
-  font-weight:300;letter-spacing:.04em;transform:translateZ(40px)}
-.hero .era{margin-top:14px;font-family:var(--font-rom);letter-spacing:.3em;
-  font-size:13px;color:var(--gold);transform:translateZ(40px)}
-@keyframes floaty{0%,100%{transform:translateZ(70px) translateY(0)}50%{transform:translateZ(70px) translateY(-12px)}}
+  font-weight:300;letter-spacing:.03em;transform:translateZ(36px)}
+.hero .era{margin-top:16px;font-family:var(--font-body);font-weight:500;
+  letter-spacing:.26em;font-size:13px;color:var(--gold);text-transform:uppercase;transform:translateZ(36px)}
+@keyframes floaty{0%,100%{transform:translateZ(60px) translateY(0)}50%{transform:translateZ(60px) translateY(-10px)}}
 
-/* ===== ติดต่อ/ผู้จัดทำ ===== */
-.contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
-  gap:18px;margin-top:30px;max-width:900px;transform:translateZ(20px)}
+/* ===== ผู้จัดทำ ===== */
+.contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:16px;margin-top:30px;max-width:940px;transform:translateZ(18px)}
 .cbox{
-  background:rgba(40,28,12,.55);border:1px solid var(--line);
-  border-radius:14px;padding:22px 22px;backdrop-filter:blur(6px);
+  background:var(--panel);border:1px solid var(--line);border-left:2px solid var(--accent);
+  border-radius:12px;padding:18px 22px;text-align:left;backdrop-filter:blur(8px);
   transition:transform .35s ease, box-shadow .35s ease, border-color .35s;
 }
-.cbox:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(0,0,0,.4);border-color:var(--gold)}
-.cbox .t{font-family:var(--font-rom);letter-spacing:.18em;font-size:11px;color:var(--gold);margin-bottom:8px}
-.cbox .v{font-size:17px;color:var(--ink);font-weight:400}
-.maker{margin-top:30px;font-size:14px;color:var(--ink-soft);transform:translateZ(20px)}
-.maker b{color:var(--gold-2)}
-.refs{margin-top:14px;font-size:12px;color:rgba(196,180,141,.6);max-width:760px;transform:translateZ(10px);font-weight:300}
+.cbox:hover{transform:translateY(-5px);box-shadow:0 18px 40px rgba(0,0,0,.4);border-left-color:var(--gold-2)}
+.cbox .t{font-family:var(--font-body);letter-spacing:.2em;font-size:10px;color:var(--accent);
+  text-transform:uppercase;margin-bottom:7px;font-weight:500}
+.cbox .v{font-size:16px;color:var(--ink);font-weight:400;line-height:1.5}
+.maker{margin-top:30px;font-size:14px;color:var(--ink-soft);font-weight:300;transform:translateZ(16px)}
+.maker b{color:var(--gold-2);font-weight:600;letter-spacing:.04em}
+.refs{margin-top:12px;font-size:12px;color:rgba(167,161,148,.7);max-width:790px;
+  transform:translateZ(10px);font-weight:300;line-height:1.65}
 
 /* =====================================================================
    เครื่องควบคุม / นำทาง
    ===================================================================== */
-.brand-tag{position:fixed;top:24px;left:30px;z-index:10;
-  font-family:var(--font-rom);letter-spacing:.22em;font-size:12px;color:var(--gold)}
-.brand-tag b{color:var(--ink)}
+.brand-tag{position:fixed;top:26px;left:32px;z-index:10;
+  font-family:var(--font-body);font-weight:500;letter-spacing:.26em;font-size:11px;color:var(--ink-soft)}
+.brand-tag b{color:var(--gold)}
 
-.topdots{position:fixed;top:24px;right:30px;z-index:10;display:flex;gap:10px}
-.topdots button{width:11px;height:11px;border-radius:50%;border:1px solid var(--gold);
+.topdots{position:fixed;top:26px;right:32px;z-index:10;display:flex;gap:11px}
+.topdots button{width:10px;height:10px;border-radius:50%;border:1px solid var(--ink-soft);
   background:transparent;cursor:pointer;padding:0;transition:all .3s}
-.topdots button.on{background:var(--gold);box-shadow:0 0 12px var(--gold)}
+.topdots button.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 10px rgba(216,192,138,.7)}
 
-.controls{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);z-index:10;
-  display:flex;align-items:center;gap:22px}
+.controls{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);z-index:10;
+  display:flex;align-items:center;gap:24px}
 .nav-btn{
-  width:54px;height:54px;border-radius:50%;
-  border:1px solid var(--gold);background:rgba(40,28,12,.5);
-  color:var(--gold);font-size:20px;cursor:pointer;backdrop-filter:blur(6px);
-  display:flex;align-items:center;justify-content:center;
-  transition:all .3s ease;
+  width:52px;height:52px;border-radius:50%;
+  border:1px solid var(--line);background:var(--panel);
+  color:var(--gold);font-size:18px;cursor:pointer;backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;transition:all .3s ease;
 }
-.nav-btn:hover{background:var(--gold);color:var(--bg-0);transform:scale(1.08)}
-.nav-btn:disabled{opacity:.3;cursor:not-allowed;transform:none;background:rgba(40,28,12,.5);color:var(--gold)}
-.counter{font-family:var(--font-rom);letter-spacing:.2em;font-size:15px;color:var(--gold);min-width:90px;text-align:center}
+.nav-btn:hover{background:var(--gold);border-color:var(--gold);color:var(--bg-0);transform:scale(1.06)}
+.nav-btn:disabled{opacity:.3;cursor:not-allowed;transform:none;background:var(--panel);color:var(--gold)}
+.counter{font-family:var(--font-lux);font-style:italic;font-size:17px;color:var(--gold);min-width:92px;text-align:center;letter-spacing:.08em}
 
-/* แถบ progress ด้านล่างสุด */
-.progress{position:fixed;left:0;bottom:0;height:3px;width:0;z-index:10;
-  background:linear-gradient(90deg,var(--red),var(--gold),var(--gold-2));
-  transition:width .6s cubic-bezier(.66,0,.2,1);box-shadow:0 0 14px var(--gold)}
+/* progress — ไล่สีอัญมณีรายบท */
+.progress{position:fixed;left:0;bottom:0;height:2px;width:0;z-index:10;
+  background:linear-gradient(90deg,#4fa896,#5b86c4,#d09a4a,#7fb0a0,#cf6b62);
+  transition:width .65s cubic-bezier(.66,0,.2,1);box-shadow:0 0 10px rgba(216,192,138,.4)}
 
 .hint{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);z-index:10;
-  font-size:12px;color:var(--ink-soft);letter-spacing:.15em;opacity:.7;
-  animation:blink 2.4s ease-in-out infinite}
-@keyframes blink{0%,100%{opacity:.25}50%{opacity:.8}}
+  font-size:12px;color:var(--ink-soft);letter-spacing:.14em;opacity:.7;font-weight:300;
+  animation:blink 2.6s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:.3}50%{opacity:.8}}
 
-/* อนิเมชั่นเข้าเนื้อหาเมื่อสไลด์ active */
-.slide.active .reveal{opacity:0;animation:slideUp .9s cubic-bezier(.2,.8,.2,1) forwards}
-.slide.active .reveal[data-d="2"]{animation-delay:.12s}
-.slide.active .reveal[data-d="3"]{animation-delay:.24s}
-.slide.active .reveal[data-d="4"]{animation-delay:.36s}
-.slide.active .reveal[data-d="5"]{animation-delay:.48s}
-.slide.active .reveal[data-d="6"]{animation-delay:.60s}
-@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+/* อนิเมชั่นเข้าเนื้อหา */
+.slide.active .reveal{opacity:0;animation:slideUp .95s cubic-bezier(.2,.8,.2,1) forwards}
+.slide.active .reveal[data-d="2"]{animation-delay:.13s}
+.slide.active .reveal[data-d="3"]{animation-delay:.26s}
+.slide.active .reveal[data-d="4"]{animation-delay:.39s}
+.slide.active .reveal[data-d="5"]{animation-delay:.52s}
+.slide.active .reveal[data-d="6"]{animation-delay:.65s}
+@keyframes slideUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
 
 @media(max-width:760px){
-  .slide{padding:80px 24px}
+  .slide{padding:88px 22px}
   .brand-tag{left:18px;top:16px}
   .topdots{right:18px;top:16px}
   .points{margin-top:16px}
@@ -226,53 +234,47 @@ body{
 </head>
 <body>
 
-<!-- พื้นหลังถ่านไฟ (CSS) -->
 <div class="scene-bg" id="emberBox"></div>
-<!-- ฉาก 3D -->
 <canvas id="scene3d"></canvas>
-<!-- เลเยอร์ตกแต่ง -->
 <div class="vignette"></div>
-<div class="grain"></div>
 
-<!-- แบรนด์ + dots นำทางด้านบน -->
 <div class="brand-tag">YONOK · <b>CHIANG SAEN</b></div>
 <div class="topdots" id="topdots"></div>
 
 <!-- =====================================================================
-     สไลด์ทั้งหมด
+     สไลด์ — กำหนดสีประจำบทผ่าน style="--accent:..."
      ===================================================================== -->
 <div class="deck" id="deck">
 
-  <!-- ===== 0 · หน้าปก ===== -->
-  <section class="slide active">
+  <!-- ===== 0 · หน้าปก (ทองแชมเปญ) ===== -->
+  <section class="slide active" style="--accent:#d8c08a">
     <div class="card hero">
       <div class="seal reveal" data-d="1">
-        <!-- ตราดวงนาค/เจดีย์ (SVG) -->
         <svg viewBox="0 0 100 120" fill="none">
-          <circle cx="50" cy="60" r="46" stroke="var(--gold)" stroke-width="1.5" opacity=".7"/>
-          <circle cx="50" cy="60" r="38" stroke="var(--gold)" stroke-width="1" opacity=".4"/>
-          <path d="M50 22 L57 40 L50 36 L43 40 Z" fill="var(--gold)"/>
-          <path d="M50 36 C40 50 40 70 50 86 C60 70 60 50 50 36 Z" fill="var(--gold)" opacity=".85"/>
-          <rect x="38" y="86" width="24" height="6" fill="var(--gold)"/>
-          <rect x="34" y="92" width="32" height="6" fill="var(--gold)" opacity=".85"/>
-          <path d="M30 60 q-10 8 0 18" stroke="var(--gold)" stroke-width="1.5" fill="none"/>
-          <path d="M70 60 q10 8 0 18" stroke="var(--gold)" stroke-width="1.5" fill="none"/>
+          <circle cx="50" cy="60" r="46" stroke="var(--accent)" stroke-width="1.2" opacity=".7"/>
+          <circle cx="50" cy="60" r="38" stroke="var(--accent)" stroke-width="0.8" opacity=".4"/>
+          <path d="M50 22 L57 40 L50 36 L43 40 Z" fill="var(--accent)"/>
+          <path d="M50 36 C40 50 40 70 50 86 C60 70 60 50 50 36 Z" fill="var(--accent)" opacity=".85"/>
+          <rect x="38" y="86" width="24" height="6" fill="var(--accent)"/>
+          <rect x="34" y="92" width="32" height="6" fill="var(--accent)" opacity=".85"/>
+          <path d="M30 60 q-10 8 0 18" stroke="var(--accent)" stroke-width="1.2" fill="none"/>
+          <path d="M70 60 q10 8 0 18" stroke="var(--accent)" stroke-width="1.2" fill="none"/>
         </svg>
       </div>
       <h1 class="big reveal" data-d="2">อาณาจักร<br>โยนกเชียงแสน</h1>
       <p class="sub reveal" data-d="3">นครแห่งตำนาน ลุ่มแม่น้ำกก–โขง · ดินแดนแรกเริ่มของชาวไทยวน</p>
-      <p class="era reveal" data-d="4">CIRCA 12<sup>th</sup>–17<sup>th</sup> B.E. CENTURY</p>
+      <p class="era reveal" data-d="4">ราว พุทธศตวรรษที่ ๑๒ – ๑๗</p>
     </div>
   </section>
 
-  <!-- ===== 1 · การสถาปนา ===== -->
-  <section class="slide">
+  <!-- ===== 1 · การสถาปนา (มรกต) ===== -->
+  <section class="slide" style="--accent:#4fa896">
     <div class="card">
       <div class="chapter-ghost">I</div>
       <span class="kicker reveal" data-d="1">บทที่ ๑ · The Establishment</span>
       <h2 class="title reveal" data-d="2">การสถาปนาอาณาจักร</h2>
       <div class="divider reveal" data-d="2">
-        <svg viewBox="0 0 240 24"><path d="M0 12 H90 M150 12 H240" stroke="var(--gold)" stroke-width="1"/><path d="M120 4 L128 12 L120 20 L112 12 Z" fill="var(--gold)"/><circle cx="100" cy="12" r="2" fill="var(--gold)"/><circle cx="140" cy="12" r="2" fill="var(--gold)"/></svg>
+        <svg viewBox="0 0 240 24"><path d="M0 12 H92 M148 12 H240" stroke="var(--accent)" stroke-width="1"/><path d="M120 5 L127 12 L120 19 L113 12 Z" fill="var(--accent)"/><circle cx="102" cy="12" r="1.8" fill="var(--accent)"/><circle cx="138" cy="12" r="1.8" fill="var(--accent)"/></svg>
       </div>
       <p class="lead reveal" data-d="3">ตาม <b>ตำนานสิงหนวัติ</b> (บางฉบับเรียก สิงหนติกุมาร) เจ้าชายสิงหนวัติทรงอพยพผู้คนลงมาจากทางเหนือ มาตั้งถิ่นฐานบริเวณลุ่มแม่น้ำกกใกล้แม่น้ำโขง</p>
       <ul class="points reveal" data-d="4">
@@ -284,14 +286,14 @@ body{
     </div>
   </section>
 
-  <!-- ===== 2 · การปกครอง ===== -->
-  <section class="slide">
+  <!-- ===== 2 · การปกครอง (ไพลิน) ===== -->
+  <section class="slide" style="--accent:#5b86c4">
     <div class="card">
       <div class="chapter-ghost">II</div>
       <span class="kicker reveal" data-d="1">บทที่ ๒ · Government</span>
       <h2 class="title reveal" data-d="2">รูปแบบการปกครอง</h2>
       <div class="divider reveal" data-d="2">
-        <svg viewBox="0 0 240 24"><path d="M0 12 H90 M150 12 H240" stroke="var(--gold)" stroke-width="1"/><path d="M120 4 L128 12 L120 20 L112 12 Z" fill="var(--gold)"/><circle cx="100" cy="12" r="2" fill="var(--gold)"/><circle cx="140" cy="12" r="2" fill="var(--gold)"/></svg>
+        <svg viewBox="0 0 240 24"><path d="M0 12 H92 M148 12 H240" stroke="var(--accent)" stroke-width="1"/><path d="M120 5 L127 12 L120 19 L113 12 Z" fill="var(--accent)"/><circle cx="102" cy="12" r="1.8" fill="var(--accent)"/><circle cx="138" cy="12" r="1.8" fill="var(--accent)"/></svg>
       </div>
       <p class="lead reveal" data-d="3">ปกครองด้วย <b>ระบอบกษัตริย์</b> โดยมีพระมหากษัตริย์เป็นศูนย์กลางอำนาจสูงสุดของอาณาจักร</p>
       <ul class="points reveal" data-d="4">
@@ -303,14 +305,14 @@ body{
     </div>
   </section>
 
-  <!-- ===== 3 · เศรษฐกิจ ===== -->
-  <section class="slide">
+  <!-- ===== 3 · เศรษฐกิจ (อำพัน/ทองคำขาว) ===== -->
+  <section class="slide" style="--accent:#d09a4a">
     <div class="card">
       <div class="chapter-ghost">III</div>
       <span class="kicker reveal" data-d="1">บทที่ ๓ · Economy</span>
       <h2 class="title reveal" data-d="2">ลักษณะทางเศรษฐกิจ</h2>
       <div class="divider reveal" data-d="2">
-        <svg viewBox="0 0 240 24"><path d="M0 12 H90 M150 12 H240" stroke="var(--gold)" stroke-width="1"/><path d="M120 4 L128 12 L120 20 L112 12 Z" fill="var(--gold)"/><circle cx="100" cy="12" r="2" fill="var(--gold)"/><circle cx="140" cy="12" r="2" fill="var(--gold)"/></svg>
+        <svg viewBox="0 0 240 24"><path d="M0 12 H92 M148 12 H240" stroke="var(--accent)" stroke-width="1"/><path d="M120 5 L127 12 L120 19 L113 12 Z" fill="var(--accent)"/><circle cx="102" cy="12" r="1.8" fill="var(--accent)"/><circle cx="138" cy="12" r="1.8" fill="var(--accent)"/></svg>
       </div>
       <p class="lead reveal" data-d="3">เศรษฐกิจพึ่งพา <b>ความอุดมสมบูรณ์ของที่ราบลุ่มแม่น้ำกกและแม่น้ำโขง</b> ซึ่งเหมาะแก่การตั้งถิ่นฐานและการผลิต</p>
       <ul class="points reveal" data-d="4">
@@ -322,14 +324,14 @@ body{
     </div>
   </section>
 
-  <!-- ===== 4 · สังคมและวัฒนธรรม ===== -->
-  <section class="slide">
+  <!-- ===== 4 · สังคมและวัฒนธรรม (หยกเขียว) ===== -->
+  <section class="slide" style="--accent:#7fb0a0">
     <div class="card">
       <div class="chapter-ghost">IV</div>
       <span class="kicker reveal" data-d="1">บทที่ ๔ · Society &amp; Culture</span>
       <h2 class="title reveal" data-d="2">สังคมและวัฒนธรรม</h2>
       <div class="divider reveal" data-d="2">
-        <svg viewBox="0 0 240 24"><path d="M0 12 H90 M150 12 H240" stroke="var(--gold)" stroke-width="1"/><path d="M120 4 L128 12 L120 20 L112 12 Z" fill="var(--gold)"/><circle cx="100" cy="12" r="2" fill="var(--gold)"/><circle cx="140" cy="12" r="2" fill="var(--gold)"/></svg>
+        <svg viewBox="0 0 240 24"><path d="M0 12 H92 M148 12 H240" stroke="var(--accent)" stroke-width="1"/><path d="M120 5 L127 12 L120 19 L113 12 Z" fill="var(--accent)"/><circle cx="102" cy="12" r="1.8" fill="var(--accent)"/><circle cx="138" cy="12" r="1.8" fill="var(--accent)"/></svg>
       </div>
       <p class="lead reveal" data-d="3">เป็น <b>สังคมเกษตรกรรม</b> ที่ผสมผสานชนพื้นเมืองเดิมเข้ากับกลุ่มผู้คนที่อพยพเข้ามา</p>
       <ul class="points reveal" data-d="4">
@@ -341,14 +343,14 @@ body{
     </div>
   </section>
 
-  <!-- ===== 5 · การล่มสลาย ===== -->
-  <section class="slide">
+  <!-- ===== 5 · การล่มสลาย (ทับทิม) ===== -->
+  <section class="slide" style="--accent:#cf6b62">
     <div class="card">
       <div class="chapter-ghost">V</div>
       <span class="kicker reveal" data-d="1">บทที่ ๕ · The Fall</span>
       <h2 class="title reveal" data-d="2">การล่มสลายของอาณาจักร</h2>
       <div class="divider reveal" data-d="2">
-        <svg viewBox="0 0 240 24"><path d="M0 12 H90 M150 12 H240" stroke="var(--gold)" stroke-width="1"/><path d="M120 4 L128 12 L120 20 L112 12 Z" fill="var(--red)"/><circle cx="100" cy="12" r="2" fill="var(--gold)"/><circle cx="140" cy="12" r="2" fill="var(--gold)"/></svg>
+        <svg viewBox="0 0 240 24"><path d="M0 12 H92 M148 12 H240" stroke="var(--accent)" stroke-width="1"/><path d="M120 5 L127 12 L120 19 L113 12 Z" fill="var(--accent)"/><circle cx="102" cy="12" r="1.8" fill="var(--accent)"/><circle cx="138" cy="12" r="1.8" fill="var(--accent)"/></svg>
       </div>
       <p class="lead reveal" data-d="3">ตำนานเล่าว่าในสมัย <b class="rd">พระองค์มหาไชยชนะ</b> ชาวเมืองจับ “ปลาไหลเผือกยักษ์” มาแบ่งกันกินทั้งเมือง</p>
       <ul class="points reveal" data-d="4">
@@ -360,21 +362,23 @@ body{
     </div>
   </section>
 
-  <!-- ===== 6 · ติดต่อ / ผู้จัดทำ ===== -->
-  <section class="slide">
+  <!-- ===== 6 · คณะผู้จัดทำ (ทองแชมเปญ) ===== -->
+  <section class="slide" style="--accent:#d8c08a">
     <div class="card hero">
-      <span class="kicker reveal" data-d="1">EPILOGUE · ติดต่อ &amp; ผู้จัดทำ</span>
+      <span class="kicker reveal" data-d="1">บทส่งท้าย · คณะผู้จัดทำ</span>
       <h2 class="title reveal" data-d="2">ขอบคุณที่รับชม</h2>
       <div class="divider reveal" data-d="2">
-        <svg viewBox="0 0 240 24"><path d="M0 12 H90 M150 12 H240" stroke="var(--gold)" stroke-width="1"/><path d="M120 4 L128 12 L120 20 L112 12 Z" fill="var(--gold)"/><circle cx="100" cy="12" r="2" fill="var(--gold)"/><circle cx="140" cy="12" r="2" fill="var(--gold)"/></svg>
+        <svg viewBox="0 0 240 24"><path d="M0 12 H92 M148 12 H240" stroke="var(--accent)" stroke-width="1"/><path d="M120 5 L127 12 L120 19 L113 12 Z" fill="var(--accent)"/><circle cx="102" cy="12" r="1.8" fill="var(--accent)"/><circle cx="138" cy="12" r="1.8" fill="var(--accent)"/></svg>
       </div>
 
-      <!-- 🔧 แก้ข้อมูลผู้จัดทำ/ติดต่อได้ตรงนี้ -->
+      <!-- 🔧 ชื่อผู้จัดทำ (กรุณาตรวจตัวสะกดอีกครั้งก่อนส่ง) -->
       <div class="contact-grid reveal" data-d="3">
-        <div class="cbox"><div class="t">ผู้จัดทำ</div><div class="v">ชื่อ–สกุล<br>ชั้น ม.1/1</div></div>
-        <div class="cbox"><div class="t">EMAIL</div><div class="v">your@email.com</div></div>
-        <div class="cbox"><div class="t">INSTAGRAM</div><div class="v">@your_ig</div></div>
-        <div class="cbox"><div class="t">DISCORD</div><div class="v">your_discord</div></div>
+        <div class="cbox"><div class="t">คนที่ ๑</div><div class="v">ด.ญ. รินรดา สงพะโยม<br>ชั้น ม.1/1</div></div>
+        <div class="cbox"><div class="t">คนที่ ๒</div><div class="v">ด.ช. อิสระพัฒ ชัยเสรี<br>ชั้น ม.1/1</div></div>
+        <div class="cbox"><div class="t">คนที่ ๓</div><div class="v">ด.ญ. ณัชชาวีณ์ พิศุทธ์รัตนากร<br>ชั้น ม.1/1</div></div>
+        <div class="cbox"><div class="t">คนที่ ๔</div><div class="v">ด.ช. ธนัท จันทกาญจน์<br>ชั้น ม.1/1</div></div>
+        <div class="cbox"><div class="t">คนที่ ๕</div><div class="v">ด.ญ. ปาณิสรา เมียวนวม<br>ชั้น ม.1/1</div></div>
+        <div class="cbox"><div class="t">คนที่ ๖</div><div class="v">ด.ช. ธราเทพ ตรีภพ<br>ชั้น ม.1/1</div></div>
       </div>
 
       <p class="maker reveal" data-d="4">ออกแบบและพัฒนาโดย <b>VELO STUDIO</b></p>
@@ -384,7 +388,6 @@ body{
 
 </div>
 
-<!-- คำใบ้ + ตัวควบคุม + progress -->
 <div class="hint" id="hint">ใช้ปุ่ม ←  → หรือคลิกลูกศรเพื่อเปลี่ยนสไลด์</div>
 <div class="controls">
   <button class="nav-btn" id="prev" aria-label="ก่อนหน้า">&#10094;</button>
@@ -394,113 +397,89 @@ body{
 <div class="progress" id="progress"></div>
 
 <script>
-/* =====================================================================
-   1) ถ่านไฟ CSS (ทำงานเสมอ — fallback กรณี 3D โหลดไม่ขึ้น)
-   ===================================================================== */
+/* 1) ฝุ่นทอง CSS (fallback) */
 (function(){
   const box=document.getElementById('emberBox');
-  for(let i=0;i<26;i++){
+  for(let i=0;i<18;i++){
     const e=document.createElement('span');
     e.className='ember';
-    const s=2+Math.random()*4;
+    const s=2+Math.random()*3;
     e.style.width=s+'px';e.style.height=s+'px';
-    e.style.left=Math.random()*100+'vw';
-    e.style.bottom='-12px';
-    e.style.animationDuration=(10+Math.random()*16)+'s';
-    e.style.animationDelay=(Math.random()*16)+'s';
+    e.style.left=Math.random()*100+'vw';e.style.bottom='-12px';
+    e.style.animationDuration=(14+Math.random()*16)+'s';
+    e.style.animationDelay=(Math.random()*18)+'s';
     box.appendChild(e);
   }
 })();
 
-/* =====================================================================
-   2) ฉาก 3D ด้วย Three.js — เจดีย์ทองหมุน + ฝุ่นแสงลึก 3 มิติ
-   ===================================================================== */
-let parX=0, parY=0;          // ตำแหน่งเมาส์ (สำหรับ parallax กล้อง)
+/* 2) ฉาก 3D — เจดีย์เส้นทองแชมเปญหมุน + ฝุ่นทองเรืองนิดๆ (โทนหรู) */
+let parX=0, parY=0;
 (function init3D(){
-  if(typeof THREE==='undefined'){ return; } // ออฟไลน์ → ใช้ฉาก CSS แทน
+  if(typeof THREE==='undefined'){ return; }
   const canvas=document.getElementById('scene3d');
   const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
   renderer.setSize(innerWidth,innerHeight);
 
   const scene=new THREE.Scene();
-  scene.fog=new THREE.FogExp2(0x140d05,0.035);
+  scene.fog=new THREE.FogExp2(0x0b0d12,0.032);
 
   const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.1,100);
   camera.position.set(0,0,14);
 
-  const GOLD=0xe3b85a;
+  const GOLD=0xd8c08a;
 
-  /* ----- เจดีย์ทอง (สร้างจากรูปทรงพื้นฐาน + เส้นขอบทอง) ----- */
   const stupa=new THREE.Group();
   function tier(rTop,rBot,h,y){
-    const geo=new THREE.CylinderGeometry(rTop,rBot,h,4);          // ฐานสี่เหลี่ยม (4 ด้าน)
-    const edges=new THREE.LineSegments(
-      new THREE.EdgesGeometry(geo),
-      new THREE.LineBasicMaterial({color:GOLD,transparent:true,opacity:.9}));
+    const geo=new THREE.CylinderGeometry(rTop,rBot,h,4);
+    const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geo),
+      new THREE.LineBasicMaterial({color:GOLD,transparent:true,opacity:.7}));
     const fill=new THREE.Mesh(geo,
-      new THREE.MeshBasicMaterial({color:0x3a2810,transparent:true,opacity:.25}));
+      new THREE.MeshBasicMaterial({color:0x2a2418,transparent:true,opacity:.22}));
     edges.position.y=y; fill.position.y=y;
     stupa.add(edges); stupa.add(fill);
   }
-  // ฐานซ้อนชั้น
   tier(2.2,2.6,0.7,-3.0);
   tier(1.8,2.2,0.7,-2.3);
   tier(1.4,1.8,0.7,-1.6);
-  // องค์ระฆัง (โดม)
   (function bell(){
     const geo=new THREE.SphereGeometry(1.35,12,10,0,Math.PI*2,0,Math.PI*0.6);
     const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geo),
-      new THREE.LineBasicMaterial({color:GOLD,transparent:true,opacity:.85}));
-    edges.position.y=-0.9; edges.rotation.x=Math.PI; edges.position.y=0.1;
-    edges.position.y=-0.5;
+      new THREE.LineBasicMaterial({color:GOLD,transparent:true,opacity:.6}));
+    edges.position.y=-0.5; edges.rotation.x=Math.PI;
     stupa.add(edges);
   })();
-  // ปล้องไฉน/ยอดแหลม (กรวยซ้อน)
   function spire(r,h,y){
     const geo=new THREE.ConeGeometry(r,h,8);
     const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geo),
-      new THREE.LineBasicMaterial({color:0xf4d98b,transparent:true,opacity:.95}));
+      new THREE.LineBasicMaterial({color:0xefdcb0,transparent:true,opacity:.8}));
     edges.position.y=y; stupa.add(edges);
   }
-  spire(0.9,0.8,1.1);
-  spire(0.55,1.2,2.0);
-  spire(0.2,1.2,3.0);
-  spire(0.06,0.7,3.9);
+  spire(0.9,0.8,1.1); spire(0.55,1.2,2.0); spire(0.2,1.2,3.0); spire(0.06,0.7,3.9);
 
-  stupa.scale.set(1.15,1.15,1.15);
-  stupa.position.y=-0.5;
-  scene.add(stupa);
+  stupa.scale.set(1.12,1.12,1.12); stupa.position.y=-0.5; scene.add(stupa);
 
-  /* ----- ฝุ่นแสงทอง 3 มิติ (มีความลึกจริง) ----- */
-  const COUNT=1600;
+  const COUNT=1500;
   const pos=new Float32Array(COUNT*3);
   for(let i=0;i<COUNT;i++){
-    pos[i*3]  =(Math.random()-0.5)*42;
-    pos[i*3+1]=(Math.random()-0.5)*30;
-    pos[i*3+2]=(Math.random()-0.5)*42;
+    pos[i*3]=(Math.random()-0.5)*42;pos[i*3+1]=(Math.random()-0.5)*30;pos[i*3+2]=(Math.random()-0.5)*42;
   }
   const pGeo=new THREE.BufferGeometry();
   pGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const particles=new THREE.Points(pGeo,new THREE.PointsMaterial({
-    color:GOLD,size:0.09,transparent:true,opacity:.8,
+    color:GOLD,size:0.08,transparent:true,opacity:.7,
     sizeAttenuation:true,blending:THREE.AdditiveBlending,depthWrite:false}));
   scene.add(particles);
 
-  // วงแหวนทองรอบเจดีย์ (เพิ่มมิติ)
   const ring=new THREE.Mesh(
-    new THREE.TorusGeometry(4.6,0.02,8,80),
-    new THREE.MeshBasicMaterial({color:GOLD,transparent:true,opacity:.35}));
+    new THREE.TorusGeometry(4.6,0.016,8,80),
+    new THREE.MeshBasicMaterial({color:GOLD,transparent:true,opacity:.3}));
   ring.rotation.x=Math.PI/2; ring.position.y=-2.4; scene.add(ring);
 
-  /* ----- ลูป render ----- */
   const clock=new THREE.Clock();
   function loop(){
     const t=clock.getElapsedTime();
-    stupa.rotation.y=t*0.18;                       // เจดีย์หมุนช้าๆ
-    particles.rotation.y=t*0.02;
-    ring.rotation.z=t*0.1;
-    // parallax กล้องตามเมาส์
+    stupa.rotation.y=t*0.16; particles.rotation.y=t*0.02; ring.rotation.z=t*0.1;
     camera.position.x+=(parX*2.2-camera.position.x)*0.04;
     camera.position.y+=(-parY*1.4-camera.position.y)*0.04;
     camera.lookAt(0,-0.4,0);
@@ -508,28 +487,20 @@ let parX=0, parY=0;          // ตำแหน่งเมาส์ (สำห�
     requestAnimationFrame(loop);
   }
   loop();
-
   addEventListener('resize',()=>{
     camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
     renderer.setSize(innerWidth,innerHeight);
   });
 })();
 
-/* =====================================================================
-   3) ระบบสไลด์ 3D + นำทาง
-   ===================================================================== */
+/* 3) ระบบสไลด์ + นำทาง */
 const slides=[...document.querySelectorAll('.slide')];
 const total=slides.length;
 let cur=0;
 const roman=['I','II','III','IV','V','VI','VII','VIII'];
 
-// สร้าง dots ด้านบน
 const topdots=document.getElementById('topdots');
-slides.forEach((_,i)=>{
-  const b=document.createElement('button');
-  b.addEventListener('click',()=>go(i));
-  topdots.appendChild(b);
-});
+slides.forEach((_,i)=>{const b=document.createElement('button');b.addEventListener('click',()=>go(i));topdots.appendChild(b);});
 const dotEls=[...topdots.children];
 
 const prevBtn=document.getElementById('prev');
@@ -540,46 +511,25 @@ const hint=document.getElementById('hint');
 
 function layout(){
   slides.forEach((s,i)=>{
-    const off=i-cur;                       // ระยะห่างจากสไลด์ปัจจุบัน
-    if(off===0){
-      s.style.transform='translateX(0) rotateY(0deg) translateZ(0)';
-      s.classList.add('active');
-    }else{
-      // สไลด์อื่นหมุนหายไปด้านข้างแบบ 3D
-      const dir=off>0?1:-1;
-      s.style.transform=`translateX(${dir*65}%) rotateY(${-dir*38}deg) translateZ(-360px)`;
-      s.classList.remove('active');
-    }
+    const off=i-cur;
+    if(off===0){ s.style.transform='translateX(0) rotateY(0deg) translateZ(0)'; s.classList.add('active'); }
+    else{ const dir=off>0?1:-1; s.style.transform=`translateX(${dir*65}%) rotateY(${-dir*38}deg) translateZ(-360px)`; s.classList.remove('active'); }
   });
   dotEls.forEach((d,i)=>d.classList.toggle('on',i===cur));
   counter.textContent=`${roman[cur]} / ${roman[total-1]}`;
-  prevBtn.disabled=cur===0;
-  nextBtn.disabled=cur===total-1;
+  prevBtn.disabled=cur===0; nextBtn.disabled=cur===total-1;
   progress.style.width=((cur)/(total-1))*100+'%';
   hint.style.display=cur===0?'block':'none';
 }
-
-function go(i){
-  cur=Math.max(0,Math.min(total-1,i));
-  layout();
-}
+function go(i){ cur=Math.max(0,Math.min(total-1,i)); layout(); }
 nextBtn.addEventListener('click',()=>go(cur+1));
 prevBtn.addEventListener('click',()=>go(cur-1));
+addEventListener('keydown',e=>{ if(e.key==='ArrowRight'||e.key===' ')go(cur+1); if(e.key==='ArrowLeft')go(cur-1); });
 
-// คีย์บอร์ด
-addEventListener('keydown',e=>{
-  if(e.key==='ArrowRight'||e.key===' ')go(cur+1);
-  if(e.key==='ArrowLeft')go(cur-1);
-});
-
-// เลื่อนเมาส์/ปัดนิ้ว
 let wheelLock=false;
 addEventListener('wheel',e=>{
-  if(wheelLock)return;
-  if(Math.abs(e.deltaY)<18)return;
-  wheelLock=true;
-  go(cur+(e.deltaY>0?1:-1));
-  setTimeout(()=>wheelLock=false,900);
+  if(wheelLock)return; if(Math.abs(e.deltaY)<18)return;
+  wheelLock=true; go(cur+(e.deltaY>0?1:-1)); setTimeout(()=>wheelLock=false,900);
 },{passive:true});
 
 let touchY=null;
@@ -591,20 +541,14 @@ addEventListener('touchend',e=>{
   touchY=null;
 });
 
-/* =====================================================================
-   4) Parallax + tilt การ์ดตามเมาส์ (depth 3D)
-   ===================================================================== */
+/* 4) Parallax + tilt การ์ด */
 addEventListener('mousemove',e=>{
-  parX=(e.clientX/innerWidth)-0.5;
-  parY=(e.clientY/innerHeight)-0.5;
-  // เอียงการ์ดของสไลด์ปัจจุบัน
+  parX=(e.clientX/innerWidth)-0.5; parY=(e.clientY/innerHeight)-0.5;
   const card=slides[cur].querySelector('.card');
-  if(card){
-    card.style.transform=`rotateY(${parX*6}deg) rotateX(${-parY*6}deg)`;
-  }
+  if(card){ card.style.transform=`rotateY(${parX*5}deg) rotateX(${-parY*5}deg)`; }
 });
 
-layout();   // เริ่มต้น
+layout();
 </script>
 </body>
 </html>
